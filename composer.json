@@ -1,0 +1,19 @@
+{
+    "name": "laughingdragon/astrolabe_build_report",
+    "description": "A private Build Report content type for Drupal, hidden from everyone without a dedicated permission, per node and in listings.",
+    "type": "drupal-module",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://github.com/LaughingDragon/astrolabe_build_report",
+    "authors": [
+        {
+            "name": "Liam P. Ward"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/LaughingDragon/astrolabe_build_report/issues",
+        "source": "https://github.com/LaughingDragon/astrolabe_build_report"
+    },
+    "require": {
+        "drupal/core": "^10 || ^11"
+    }
+}

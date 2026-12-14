@@ -1,0 +1,63 @@
+<?php
+
+/**
+ * @file
+ * Install hooks for Astrolabe Build Report.
+ */
+
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+
+/**
+ * Implements hook_install().
+ */
+function astrolabe_build_report_install() {
+  // Body field. node_add_body_field() is deprecated from Drupal 11.3,
+  // and new sites no longer have a shared node.body storage, so create
+  // the storage when it is missing and reuse it when it exists.
+  $storage = FieldStorageConfig::loadByName('node', 'body');
+  if (!$storage) {
+    $storage = FieldStorageConfig::create([
+      'field_name' => 'body',
+      'entity_type' => 'node',
+      'type' => 'text_with_summary',
+      'persist_with_no_fields' => FALSE,
+    ]);
+    $storage->save();
+  }
+  if (!FieldConfig::loadByName('node', 'build_report', 'body')) {
+    FieldConfig::create([
+      'field_storage' => $storage,
+      'bundle' => 'build_report',
+      'label' => 'Body',
+      'settings' => ['display_summary' => TRUE, 'allowed_formats' => []],
+    ])->save();
+  }
+
+  /** @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface $displays */
+  $displays = \Drupal::service('entity_display.repository');
+  $displays->getFormDisplay('node', 'build_report')
+    ->setComponent('body', ['type' => 'text_textarea_with_summary', 'weight' => 0])
+    ->setComponent('field_phase', ['type' => 'number', 'weight' => -4])
+    ->save();
+  $displays->getViewDisplay('node', 'build_report')
+    ->setComponent('body', ['type' => 'text_default', 'label' => 'hidden', 'weight' => 0])
+    ->setComponent('field_phase', [
+      'type' => 'number_integer',
+      'label' => 'hidden',
+      'weight' => -5,
+      'settings' => ['thousand_separator' => '', 'prefix_suffix' => TRUE],
+    ])
+    ->save();
+
+  // Existing Build Reports (none on a fresh install) and every other
+  // node need their grant rows rebuilt now that a new realm exists.
+  node_access_rebuild();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function astrolabe_build_report_uninstall() {
+  node_access_needs_rebuild(TRUE);
+}

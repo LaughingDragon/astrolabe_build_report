@@ -1,0 +1,9 @@
+name: Astrolabe Build Report
+description: 'A private "Build Report" content type for build and project reports. Only roles holding "view build_report content" can see them; enforced both per node and in listings (node grants).'
+type: module
+core_version_requirement: ^10 || ^11
+package: Custom
+dependencies:
+  - drupal:node
+  - drupal:field
+  - drupal:text

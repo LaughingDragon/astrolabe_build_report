@@ -1,0 +1,112 @@
+<?php
+
+/**
+ * @file
+ * Access control for the private Build Report content type.
+ *
+ * Two layers, so neither a direct URL nor a listing leaks a report:
+ * - hook_node_access() forbids viewing a single build_report node
+ *   without "view build_report content" (published) or "view own
+ *   unpublished build_report content" (own drafts). Users with "bypass
+ *   node access" (the Administrator role) never reach this hook.
+ * - Node grants cover Views, search and anything else that uses the
+ *   node_access query tag. Build Reports carry only this module's
+ *   grants; other grant modules' rows (for example nodeaccess) are removed for this
+ *   bundle so a per-role setting there cannot reopen them.
+ */
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\node\NodeInterface;
+
+/**
+ * Grant realm for published Build Reports (gid 1 = may view).
+ */
+const ASTROLABE_BUILD_REPORT_REALM = 'astrolabe_build_report';
+
+/**
+ * Grant realm for a Build Report author's own unpublished reports.
+ */
+const ASTROLABE_BUILD_REPORT_AUTHOR_REALM = 'astrolabe_build_report_author';
+
+/**
+ * Implements hook_node_access().
+ */
+function astrolabe_build_report_node_access(NodeInterface $node, $op, AccountInterface $account) {
+  if ($node->bundle() !== 'build_report' || $op !== 'view') {
+    return AccessResult::neutral();
+  }
+  $cacheable = AccessResult::neutral()->cachePerPermissions()->addCacheableDependency($node);
+  if ($node->isPublished()) {
+    return $account->hasPermission('view build_report content')
+      ? AccessResult::allowed()->inheritCacheability($cacheable)
+      : AccessResult::forbidden('Build Reports are private.')->inheritCacheability($cacheable);
+  }
+  $own = $account->isAuthenticated() && $node->getOwnerId() == $account->id();
+  $cacheable->cachePerUser();
+  return ($own && $account->hasPermission('view own unpublished build_report content'))
+    ? AccessResult::allowed()->inheritCacheability($cacheable)
+    : AccessResult::forbidden('Build Reports are private.')->inheritCacheability($cacheable);
+}
+
+/**
+ * Implements hook_node_access_records().
+ */
+function astrolabe_build_report_node_access_records(NodeInterface $node) {
+  if ($node->bundle() !== 'build_report') {
+    return [];
+  }
+  $grants = [];
+  foreach ($node->getTranslationLanguages() as $langcode => $language) {
+    $translation = $node->getTranslation($langcode);
+    $grants[] = [
+      'realm' => ASTROLABE_BUILD_REPORT_REALM,
+      'gid' => 1,
+      'grant_view' => (int) $translation->isPublished(),
+      'grant_update' => 0,
+      'grant_delete' => 0,
+      'langcode' => $langcode,
+    ];
+    if (!$translation->isPublished() && $node->getOwnerId()) {
+      $grants[] = [
+        'realm' => ASTROLABE_BUILD_REPORT_AUTHOR_REALM,
+        'gid' => (int) $node->getOwnerId(),
+        'grant_view' => 1,
+        'grant_update' => 0,
+        'grant_delete' => 0,
+        'langcode' => $langcode,
+      ];
+    }
+  }
+  return $grants;
+}
+
+/**
+ * Implements hook_node_access_records_alter().
+ */
+function astrolabe_build_report_node_access_records_alter(array &$grants, NodeInterface $node) {
+  if ($node->bundle() !== 'build_report') {
+    return;
+  }
+  $grants = array_filter($grants, fn($grant) => in_array($grant['realm'], [
+    ASTROLABE_BUILD_REPORT_REALM,
+    ASTROLABE_BUILD_REPORT_AUTHOR_REALM,
+  ], TRUE));
+}
+
+/**
+ * Implements hook_node_grants().
+ */
+function astrolabe_build_report_node_grants(AccountInterface $account, $op) {
+  $grants = [];
+  if ($op !== 'view') {
+    return $grants;
+  }
+  if ($account->hasPermission('view build_report content')) {
+    $grants[ASTROLABE_BUILD_REPORT_REALM] = [1];
+  }
+  if ($account->isAuthenticated() && $account->hasPermission('view own unpublished build_report content')) {
+    $grants[ASTROLABE_BUILD_REPORT_AUTHOR_REALM] = [(int) $account->id()];
+  }
+  return $grants;
+}

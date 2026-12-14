@@ -1,0 +1,7 @@
+view build_report content:
+  title: 'View Build Report content'
+  description: 'See published Build Reports. Build Reports are private: grant this to trusted roles only.'
+  restrict access: true
+view own unpublished build_report content:
+  title: 'View own unpublished Build Report content'
+  restrict access: true

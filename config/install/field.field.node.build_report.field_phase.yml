@@ -1,0 +1,22 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_phase
+    - node.type.build_report
+id: node.build_report.field_phase
+field_name: field_phase
+entity_type: node
+bundle: build_report
+label: Phase
+description: 'Which numbered project phase this report covers.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: 0
+  max: null
+  prefix: 'Phase '
+  suffix: ''
+field_type: integer

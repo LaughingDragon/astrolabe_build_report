@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - astrolabe_build_report
+name: 'Build Report'
+type: build_report
+description: 'Private build report. Visible only to roles with "view build_report content".'
+help: ''
+new_revision: true
+preview_mode: 1
+display_submitted: true
